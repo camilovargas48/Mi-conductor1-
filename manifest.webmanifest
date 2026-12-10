@@ -1,0 +1,10 @@
+{
+  "name": "Mi Conductor - Uber e inDrive",
+  "short_name": "Mi Conductor",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "description": "Control de ingresos y gastos para conductores."
+}

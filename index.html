@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Control de ingresos, gastos y ganancias para conductores Uber e inDrive.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Mi Conductor</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d2e;--panel2:#1a2940;--line:#293950;--txt:#f3f6fb;--muted:#9eacc0;--green:#37d39a;--red:#ff7777;--blue:#7cb7ff;--yellow:#ffd36a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 18px 16px;background:linear-gradient(135deg,#172942,#101827);position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line)}
+h1{font-size:23px;margin:0}header p{color:var(--muted);margin:5px 0 0;font-size:13px}
+main{max-width:900px;margin:auto;padding:16px; padding-bottom:90px}
+nav{display:flex;gap:8px;overflow:auto;margin:0 0 16px}
+nav button{white-space:nowrap}
+button,.btn{border:0;border-radius:12px;padding:11px 14px;background:var(--panel2);color:var(--txt);font-weight:650;font-size:14px;cursor:pointer}
+button.primary{background:var(--green);color:#062016}button.danger{background:#48252c;color:#ffd7dc}button.active{outline:2px solid var(--green)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px}
+.card small,.muted{color:var(--muted)}.value{font-size:23px;font-weight:800;margin-top:5px;letter-spacing:-.5px}
+.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}
+h2{font-size:17px;margin:4px 0 12px}
+label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0c1727;color:var(--txt);font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+form button{margin-top:14px;width:100%}
+.entry{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.entry:last-child{border:0}.entry strong{display:block}.entry small{color:var(--muted)}
+.entry-actions{display:flex;align-items:center;gap:8px}.entry-actions button{padding:7px 9px}
+.pill{display:inline-block;padding:3px 8px;border-radius:99px;background:#23364f;color:#b9d8ff;font-size:11px}
+.hidden{display:none!important}.hint{font-size:12px;color:var(--muted);line-height:1.5}
+.progress{height:9px;background:#27364a;border-radius:9px;overflow:hidden;margin-top:9px}.progress span{display:block;height:100%;background:var(--green)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(4,1fr)}main{padding:24px}}
+</style>
+</head>
+<body>
+<header><h1>🚗 Mi Conductor</h1><p>Control de ingresos y gastos · Uber + inDrive</p></header>
+<main>
+<nav>
+<button class="active" data-tab="inicio">Resumen</button><button data-tab="registro">Registrar</button><button data-tab="historial">Historial</button><button data-tab="metas">Metas</button><button data-tab="ajustes">Ajustes</button>
+</nav>
+
+<section id="inicio">
+<div class="row" style="margin-bottom:12px">
+<div><label for="periodo">Ver período</label><select id="periodo"><option value="hoy">Hoy</option><option value="semana">Esta semana</option><option value="mes" selected>Este mes</option><option value="todo">Todo</option></select></div>
+<div><label for="fechaFiltro">Fecha de referencia</label><input type="date" id="fechaFiltro"></div>
+</div>
+<div class="grid">
+<div class="card"><small>Ingresos</small><div class="value green" id="kIngresos">$0</div></div>
+<div class="card"><small>Gastos registrados</small><div class="value red" id="kGastos">$0</div></div>
+<div class="card"><small>Alquiler vehículo</small><div class="value" id="kAlquiler">$0</div></div>
+<div class="card"><small>Ganancia neta</small><div class="value blue" id="kNeto">$0</div></div>
+</div>
+<div class="card"><h2>Ingresos por plataforma</h2><div class="row"><div><small>Uber</small><div class="value" id="kUber">$0</div></div><div><small>inDrive</small><div class="value" id="kIndrive">$0</div></div></div></div>
+<div class="card"><h2>Actividad del período</h2><div class="row"><div><small>Carreras registradas</small><div class="value" id="kCarreras">0</div></div><div><small>Gasolina</small><div class="value" id="kGasolina">$0</div></div></div><p class="hint" id="resumenNota">Los valores se calculan con los movimientos guardados.</p></div>
+</section>
+
+<section id="registro" class="hidden">
+<div class="card"><h2>Nuevo movimiento</h2>
+<form id="formMov">
+<div class="row"><div><label>Tipo</label><select id="tipo"><option>Ingreso</option><option>Gasto</option></select></div><div><label>Plataforma</label><select id="plataforma"><option>Uber</option><option>inDrive</option><option>General</option></select></div></div>
+<div class="row"><div><label>Concepto</label><select id="concepto"></select></div><div><label>Valor (COP)</label><input id="valor" type="number" min="1" step="1" placeholder="Ej. 15000" required></div></div>
+<div class="row"><div><label>Fecha</label><input id="fecha" type="date" required></div><div><label>Kilómetros (opcional)</label><input id="km" type="number" min="0" step=".1" placeholder="Ej. 32.5"></div></div>
+<label>Nota (opcional)</label><input id="nota" maxlength="100" placeholder="Ej. turno de la mañana">
+<button class="primary" type="submit">Guardar movimiento</button>
+</form><p class="hint">Los datos quedan guardados en este dispositivo. No se envían a ningún servidor.</p></div>
+</section>
+
+<section id="historial" class="hidden">
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Movimientos</h2><button id="exportar">Exportar CSV</button></div>
+<div class="row"><div><label>Desde</label><input id="desde" type="date"></div><div><label>Hasta</label><input id="hasta" type="date"></div></div>
+<div id="lista" style="margin-top:8px"></div></div>
+</section>
+
+<section id="metas" class="hidden">
+<div class="card"><h2>Meta diaria de ingresos</h2><label>Objetivo de ingresos (COP)</label><input id="meta" type="number" min="0" step="1000" placeholder="Ej. 250000"><button class="primary" id="guardarMeta" style="width:100%;margin-top:12px">Guardar meta</button><div style="margin-top:18px"><small class="muted">Ingresos de hoy</small><div class="value green" id="metaHoy">$0</div><div class="progress"><span id="barraMeta" style="width:0%"></span></div><p class="hint" id="metaTexto"></p></div></div>
+<div class="card"><h2>Costos fijos</h2><label>Alquiler diario del vehículo (COP)</label><input id="alquiler" type="number" min="0" step="1000" placeholder="80000"><button class="primary" id="guardarAlquiler" style="width:100%;margin-top:12px">Guardar alquiler</button><p class="hint">El alquiler se descuenta una vez por cada día con actividad (ingresos o gastos), dentro del período consultado. Si trabajas varios días, se calcula automáticamente.</p></div>
+</section>
+
+<section id="ajustes" class="hidden">
+<div class="card"><h2>Datos y respaldo</h2><p class="hint">Tus registros se guardan localmente en este celular. Exporta un CSV con Excel o Google Sheets para tener una copia externa.</p><button id="exportar2" style="width:100%">Descargar respaldo CSV</button><button class="danger" id="borrarTodo" style="width:100%;margin-top:10px">Borrar todos los movimientos</button></div>
+<div class="card"><h2>Instalar en el celular</h2><p class="hint" id="instalaTexto">Cuando abras esta aplicación desde una dirección HTTPS en Chrome, usa el menú ⋮ y elige “Instalar aplicación” o “Agregar a pantalla principal”.</p><button id="instalar" class="primary hidden" style="width:100%">Instalar aplicación</button></div>
+</section>
+<footer>Mi Conductor · Uso personal · COP</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n||0);
+const today=()=>new Date().toLocaleDateString('en-CA');
+let data=JSON.parse(localStorage.getItem('mc_movimientos')||'[]');
+let settings=JSON.parse(localStorage.getItem('mc_config')||'{"alquiler":80000,"meta":200000}');
+const save=()=>localStorage.setItem('mc_movimientos',JSON.stringify(data));
+const saveCfg=()=>localStorage.setItem('mc_config',JSON.stringify(settings));
+$('fecha').value=today();$('fechaFiltro').value=today();$('meta').value=settings.meta;$('alquiler').value=settings.alquiler;
+function updateConceptos(){let t=$('tipo').value;let opts=t==='Ingreso'?['Carreras','Propinas','Bonos/otros ingresos']:['Gasolina','Alquiler vehículo','Alimentación','Lavado','Peajes/parqueaderos','Mantenimiento','Multas','Otros gastos'];$('concepto').innerHTML=opts.map(x=>`<option>${x}</option>`).join('')}
+$('tipo').addEventListener('change',updateConceptos);updateConceptos();
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!==b.dataset.tab));render()});
+$('formMov').onsubmit=e=>{e.preventDefault();let amount=Number($('valor').value);if(!amount||amount<1)return;data.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),tipo:$('tipo').value,plataforma:$('plataforma').value,concepto:$('concepto').value,valor:amount,fecha:$('fecha').value,km:Number($('km').value)||0,nota:$('nota').value.trim()});save();$('formMov').reset();$('fecha').value=today();updateConceptos();render();alert('Movimiento guardado');document.querySelector('[data-tab="inicio"]').click()};
+function startWeek(d){let x=new Date(d+'T12:00:00');let day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);return x.toLocaleDateString('en-CA')}
+function inPeriod(date,p,ref){if(p==='todo')return true;if(p==='hoy')return date===ref;if(p==='mes')return date.slice(0,7)===ref.slice(0,7);return startWeek(date)===startWeek(ref)}
+function periodData(){let p=$('periodo').value,ref=$('fechaFiltro').value||today();return data.filter(x=>inPeriod(x.fecha,p,ref))}
+function render(){let a=periodData(),inc=a.filter(x=>x.tipo==='Ingreso'),exp=a.filter(x=>x.tipo==='Gasto');let sum=x=>x.reduce((s,m)=>s+m.valor,0);let days=new Set(a.map(x=>x.fecha));let rent=(settings.alquiler||0)*days.size;let income=sum(inc),expenses=sum(exp);$('kIngresos').textContent=money(income);$('kGastos').textContent=money(expenses);$('kAlquiler').textContent=money(rent);$('kNeto').textContent=money(income-expenses-rent);$('kUber').textContent=money(sum(inc.filter(x=>x.plataforma==='Uber')));$('kIndrive').textContent=money(sum(inc.filter(x=>x.plataforma==='inDrive')));$('kCarreras').textContent=inc.filter(x=>x.concepto==='Carreras').length;$('kGasolina').textContent=money(sum(exp.filter(x=>x.concepto==='Gasolina')));$('resumenNota').textContent=`Alquiler calculado para ${days.size} día(s) con movimientos.`;
+let todayIncome=sum(data.filter(x=>x.fecha===today()&&x.tipo==='Ingreso'));$('metaHoy').textContent=money(todayIncome);let pct=settings.meta>0?Math.min(100,todayIncome/settings.meta*100):0;$('barraMeta').style.width=pct+'%';$('metaTexto').textContent=settings.meta?`${pct.toFixed(0)}% de la meta de ${money(settings.meta)}${todayIncome>=settings.meta?' · ¡Meta alcanzada!':''}`:'Define una meta diaria para ver tu progreso.';
+let list=[...data].sort((x,y)=>(y.fecha+y.id).localeCompare(x.fecha+x.id));let from=$('desde').value,to=$('hasta').value;if(from)list=list.filter(x=>x.fecha>=from);if(to)list=list.filter(x=>x.fecha<=to);$('lista').innerHTML=list.length?list.map(x=>`<div class="entry"><div><strong>${x.concepto} <span class="pill">${x.plataforma}</span></strong><small>${x.fecha}${x.km?` · ${x.km} km`:''}${x.nota?` · ${escapeHtml(x.nota)}`:''}</small></div><div class="entry-actions"><b class="${x.tipo==='Ingreso'?'green':'red'}">${x.tipo==='Ingreso'?'+':'−'}${money(x.valor)}</b><button class="danger" aria-label="Eliminar" onclick="removeItem('${x.id}')">×</button></div></div>`).join(''):'<p class="muted">No hay movimientos para mostrar.</p>'}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+window.removeItem=id=>{if(confirm('¿Eliminar este movimiento?')){data=data.filter(x=>x.id!==id);save();render()}}
+$('periodo').onchange=render;$('fechaFiltro').onchange=render;$('desde').onchange=render;$('hasta').onchange=render;
+$('guardarMeta').onclick=()=>{settings.meta=Number($('meta').value)||0;saveCfg();render();alert('Meta guardada')};
+$('guardarAlquiler').onclick=()=>{settings.alquiler=Number($('alquiler').value)||0;saveCfg();render();alert('Alquiler guardado')};
+function csv(){let rows=[['Fecha','Tipo','Plataforma','Concepto','Valor COP','Kilómetros','Nota'],...data.map(x=>[x.fecha,x.tipo,x.plataforma,x.concepto,x.valor,x.km,x.nota])];let str='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');let blob=new Blob([str],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mi_conductor_respaldo.csv';a.click();URL.revokeObjectURL(url)}
+$('exportar').onclick=csv;$('exportar2').onclick=csv;
+$('borrarTodo').onclick=()=>{if(confirm('Esto borrará todos los movimientos guardados. ¿Continuar?')){data=[];save();render();alert('Historial borrado')}};
+let deferredPrompt;$('instalar').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null}};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('instalar').classList.remove('hidden');$('instalaTexto').textContent='Tu navegador permite instalar la aplicación.'});
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
+</script>
+</body></html>
